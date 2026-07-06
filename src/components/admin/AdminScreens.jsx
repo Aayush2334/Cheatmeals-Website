@@ -1,8 +1,10 @@
 import React from 'react';
 import { Screen } from '../shared/Screen.jsx';
 import { Logo } from '../shared/Logo.jsx';
-import { ThemeToggle } from '../shared/ThemeToggle.jsx';
 import { ensureIndicFonts } from '../../lib/indicFonts.js';
+import { AdminShell, sectionForPath, pathForSection } from './AdminShell.jsx';
+import { InventoryModule } from './inventory/InventoryModule.jsx';
+import { BusinessModule } from './business/BusinessModule.jsx';
 
 const DS = window.CheatMealsDesignSystem_e4e564;
 
@@ -53,11 +55,36 @@ export function useAdminSession() {
   return state;
 }
 
-/* Route entry for /admin — lazy-loaded as its own chunk from App. Keeps the
-   session hook + login/editor switch together so none of the admin code (or
-   the form-heavy editor) is bundled into the public site. */
+/* Route entry for /admin* — lazy-loaded as its own chunk from App. Owns the
+   session guard and, once signed in, the top-level section routing (Menu
+   Editor · Inventory · Business) inside the shared AdminShell. The three
+   sections deep-link to /admin, /admin/inventory, /admin/business without a
+   router: the section is reflected into the URL and back/forward is honoured. */
 export function AdminApp({ mobile = true }) {
   const { loading, session } = useAdminSession();
+  const [section, setSection] = React.useState(() => sectionForPath(window.location.pathname));
+
+  React.useEffect(() => {
+    const onPop = () => setSection(sectionForPath(window.location.pathname));
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  const navigate = React.useCallback((key) => {
+    const path = pathForSection(key);
+    if (window.location.pathname !== path) window.history.pushState({}, '', path);
+    setSection(key);
+  }, []);
+
+  const signOut = React.useCallback(async () => {
+    try {
+      const sb = await getSupabase();
+      await sb.auth.signOut();
+    } catch (e) {
+      console.warn('[admin] sign-out failed:', e);
+    }
+  }, []);
+
   if (loading) {
     return (
       <div className="pt-boot" role="status" aria-label="Loading">
@@ -65,7 +92,19 @@ export function AdminApp({ mobile = true }) {
       </div>
     );
   }
-  return session ? <AdminEditor mobile={mobile} /> : <AdminLogin mobile={mobile} />;
+  if (!session) return <AdminLogin mobile={mobile} />;
+
+  return (
+    <AdminShell mobile={mobile} active={section} onNavigate={navigate} onSignOut={signOut}>
+      {section === 'inventory' ? (
+        <InventoryModule mobile={mobile} />
+      ) : section === 'business' ? (
+        <BusinessModule mobile={mobile} />
+      ) : (
+        <MenuEditor mobile={mobile} />
+      )}
+    </AdminShell>
+  );
 }
 
 /* ============================================================ login */
@@ -1390,8 +1429,8 @@ async function fetchAdminData() {
   };
 }
 
-export function AdminEditor({ mobile = true }) {
-  const { Tabs, Toast, Icon, Button } = DS;
+function MenuEditor({ mobile = true }) {
+  const { Tabs, Toast, Icon } = DS;
   const [db, setDb] = React.useState(null);
   const [loadError, setLoadError] = React.useState(false);
   const [view, setView] = React.useState(0); // 0 = Menu, 1 = Site, 2 = Jokes
@@ -1415,56 +1454,29 @@ export function AdminEditor({ mobile = true }) {
      pay for it. Idempotent. */
   React.useEffect(() => { if (view === 2) ensureIndicFonts(); }, [view]);
 
-  const signOut = async () => {
-    try {
-      const sb = await getSupabase();
-      await sb.auth.signOut();
-    } catch (e) {
-      console.warn('[admin] sign-out failed:', e);
-    }
-  };
-
-  const head = (
-    <header className="pt-admin-head">
-      <Logo variant="icon" height={34} counter="var(--color-surface)" label="CheatMeals admin" />
-      <h1 className="cm-display">MENU EDITOR</h1>
-      <ThemeToggle />
-      <Button variant="ghost" size="sm" onClick={signOut}>Sign Out</Button>
-    </header>
-  );
-
   if (loadError) {
     return (
-      <Screen mobile={mobile} label="Admin — menu editor">
-        {head}
-        <div className="pt-empty">
-          <span className="cm-aside">The kitchen's offline.</span>
-          <span className="cm-label" style={{ color: 'var(--color-text-muted)' }}>Reload to try again.</span>
-        </div>
-      </Screen>
+      <div className="pt-empty">
+        <span className="cm-aside">The kitchen's offline.</span>
+        <span className="cm-label" style={{ color: 'var(--color-text-muted)' }}>Reload to try again.</span>
+      </div>
     );
   }
 
   if (!db) {
     return (
-      <Screen mobile={mobile} label="Admin — menu editor">
-        {head}
-        <div className="pt-boot" role="status" aria-label="Loading" style={{ minHeight: '50dvh' }}>
-          <span className="pt-boot__dot" /><span className="pt-boot__dot" /><span className="pt-boot__dot" />
-        </div>
-      </Screen>
+      <div className="pt-boot" role="status" aria-label="Loading" style={{ minHeight: '50dvh' }}>
+        <span className="pt-boot__dot" /><span className="pt-boot__dot" /><span className="pt-boot__dot" />
+      </div>
     );
   }
 
   if (!db.cats.length) {
     return (
-      <Screen mobile={mobile} label="Admin — menu editor">
-        {head}
-        <div className="pt-empty">
-          <span className="cm-aside">No menu categories yet.</span>
-          <span className="cm-label" style={{ color: 'var(--color-text-muted)' }}>Add a category in Supabase to start editing.</span>
-        </div>
-      </Screen>
+      <div className="pt-empty">
+        <span className="cm-aside">No menu categories yet.</span>
+        <span className="cm-label" style={{ color: 'var(--color-text-muted)' }}>Add a category in Supabase to start editing.</span>
+      </div>
     );
   }
 
@@ -1553,19 +1565,17 @@ export function AdminEditor({ mobile = true }) {
 
   if (mobile) {
     return (
-      <Screen mobile label="Admin — menu editor">
-        {head}
+      <React.Fragment>
         <div className="pt-section" style={{ padding: 'var(--space-5) var(--space-4) var(--space-8)', gap: 'var(--space-4)' }}>
           {body}
         </div>
         {dock}
-      </Screen>
+      </React.Fragment>
     );
   }
 
   return (
-    <Screen label="Admin — menu editor (desktop)">
-      {head}
+    <React.Fragment>
       <div className="pt-section" style={{ maxWidth: 1280 }}>
         <div className="pt-admin-grid">
           <nav className="pt-tree" aria-label="Menu tree">
@@ -1601,6 +1611,6 @@ export function AdminEditor({ mobile = true }) {
         </div>
       </div>
       {dock}
-    </Screen>
+    </React.Fragment>
   );
 }

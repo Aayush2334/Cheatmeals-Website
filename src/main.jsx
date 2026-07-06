@@ -9,6 +9,7 @@ import './styles/unify.css';
 import './styles/v2.css';
 import './styles/app.css';
 import './styles/content.css';
+import './styles/admin-modules.css';
 
 /* The design-system bundle (public/_ds/.../_ds_bundle.js) references the
    global React — some components (Icon) at definition time. Expose the

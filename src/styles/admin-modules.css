@@ -1,0 +1,346 @@
+/* ============================================================
+   Admin modules — Inventory Manager + Business Tracker.
+   Built entirely on the shared design tokens so both the cream and
+   black themes work for free. Brand red = var(--color-accent) (#FB0403).
+   Mobile-first; wide tables/grids scroll inside their own container so
+   the page body never scrolls sideways.
+   ============================================================ */
+
+:root {
+  --am-radius: var(--radius-md, 10px);
+  --am-radius-sm: var(--radius-sm, 7px);
+}
+
+/* ---------- section nav (shell) ---------- */
+.am-nav {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+  overflow-x: auto;
+}
+.am-nav__btn {
+  appearance: none;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text-muted);
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--am-radius-sm);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.am-nav__btn:hover { background: var(--color-surface-2); color: var(--color-text); }
+.am-nav__btn[aria-current="true"] { background: var(--color-accent); color: var(--color-on-accent); }
+
+/* ---------- module shell ---------- */
+.am-module {
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-5) var(--space-4) var(--space-8);
+  max-width: 1100px;
+  width: 100%;
+  margin: 0 auto;
+}
+.am-module__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+.am-module__bar .cm-tabs { flex: 1 1 auto; min-width: 0; }
+.am-search .cm-input,
+.am-search input { width: 100%; }
+.am-search .cm-field__label:empty { display: none; }
+.am-stack { display: grid; gap: var(--space-4); }
+.am-empty { color: var(--color-text-muted); padding: var(--space-3); }
+
+/* ---------- saving pill ---------- */
+.am-pill {
+  font-size: var(--text-xs, 12px);
+  font-weight: 600;
+  padding: 2px var(--space-2);
+  border-radius: 999px;
+  min-width: 58px;
+  text-align: center;
+}
+.am-pill--saving { color: var(--color-text-muted); background: var(--color-surface-2); }
+.am-pill--saved { color: var(--color-on-accent); background: var(--color-accent); }
+.am-pill--idle { visibility: hidden; }
+
+/* ---------- collapsible ---------- */
+.am-collapse { border: 1px solid var(--color-border); border-radius: var(--am-radius); overflow: hidden; }
+.am-collapse__toggle {
+  width: 100%; text-align: left; appearance: none; border: none; cursor: pointer;
+  background: var(--color-surface); color: var(--color-text);
+  padding: var(--space-3) var(--space-4);
+}
+.am-collapse__toggle:hover { background: var(--color-surface-2); }
+.am-collapse__body { padding: var(--space-3) var(--space-4); border-top: 1px solid var(--color-border); background: var(--color-bg); }
+
+/* ---------- groups (collapsible location / category cards) ---------- */
+.am-group { border: 1px solid var(--color-border); border-radius: var(--am-radius); background: var(--color-surface); overflow: hidden; }
+.am-group__head {
+  width: 100%; appearance: none; border: none; cursor: pointer; font-family: inherit;
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+  padding: var(--space-3) var(--space-4); background: var(--color-surface); color: var(--color-text);
+}
+.am-group__head--static { cursor: default; }
+.am-group__head:hover:not(.am-group__head--static) { background: var(--color-surface-2); }
+.am-group__title { font-weight: 700; font-size: var(--text-base, 16px); }
+.am-group__meta { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--color-text-muted); }
+.am-group__chev { color: var(--color-text-muted); }
+.am-group__body { display: grid; gap: var(--space-1, 4px); padding: var(--space-2); border-top: 1px solid var(--color-border); }
+
+/* ---------- inventory item rows ---------- */
+.am-item {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+  flex-wrap: wrap; padding: var(--space-2) var(--space-3); border-radius: var(--am-radius-sm);
+}
+.am-item:hover { background: var(--color-surface-2); }
+.am-item--order { box-shadow: inset 3px 0 0 var(--color-accent); }
+.am-item__main { display: grid; gap: 2px; min-width: 0; flex: 1 1 55%; }
+.am-item__name { font-weight: 600; }
+.am-item__name--off { color: var(--color-text-muted); text-decoration: line-through; }
+.am-item__meta { display: flex; flex-wrap: wrap; gap: var(--space-2); font-size: var(--text-xs, 12px); color: var(--color-text-muted); }
+.am-item__stamp { font-style: italic; }
+.am-item__note { font-size: var(--text-xs, 12px); color: var(--color-text-muted); }
+.am-item__right { display: inline-flex; align-items: center; gap: var(--space-2); flex-shrink: 0; margin-left: auto; }
+
+.am-badge {
+  font-size: var(--text-xs, 12px); font-weight: 700; padding: 2px var(--space-2);
+  border-radius: 999px; white-space: nowrap;
+}
+.am-badge--order { background: var(--color-accent); color: var(--color-on-accent); }
+
+/* ---------- count control (stepper) ---------- */
+.am-count { display: inline-flex; align-items: stretch; border: 1px solid var(--color-border); border-radius: var(--am-radius-sm); overflow: hidden; background: var(--color-surface); }
+.am-count__btn {
+  appearance: none; border: none; background: var(--color-surface-2); color: var(--color-text);
+  width: 46px; min-height: 46px; font-size: 22px; line-height: 1; cursor: pointer; touch-action: manipulation;
+}
+.am-count__btn:hover { background: var(--color-accent); color: var(--color-on-accent); }
+.am-count__field {
+  width: 62px; border: none; text-align: center; font-family: inherit; font-size: 16px;
+  font-weight: 700; background: transparent; color: var(--color-text); -moz-appearance: textfield;
+}
+.am-count__field:focus { outline: none; box-shadow: inset 0 -2px 0 var(--color-accent); }
+
+/* ---------- toolbar / buttons ---------- */
+.am-toolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.am-btn {
+  appearance: none; border: 1px solid var(--color-border); border-radius: var(--am-radius-sm);
+  padding: var(--space-2) var(--space-3); font-family: inherit; font-weight: 600; cursor: pointer;
+  background: var(--color-surface); color: var(--color-text);
+}
+.am-btn--secondary:hover { background: var(--color-surface-2); }
+
+/* ---------- shopping list ---------- */
+.am-shop {
+  display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3);
+  border-radius: var(--am-radius-sm); cursor: pointer;
+}
+.am-shop:hover { background: var(--color-surface-2); }
+.am-shop input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--color-accent); flex-shrink: 0; }
+.am-shop__name { flex: 1; font-weight: 600; }
+.am-shop__unit { color: var(--color-text-muted); font-weight: 400; }
+.am-shop--done .am-shop__name { text-decoration: line-through; color: var(--color-text-muted); }
+
+/* ---------- edit cards / manage ---------- */
+.am-editcard {
+  display: grid; gap: var(--space-3); padding: var(--space-4);
+  border: 1px solid var(--color-accent); border-radius: var(--am-radius); background: var(--color-bg);
+}
+.am-editcard__row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+.am-editcard__actions { display: flex; justify-content: flex-end; gap: var(--space-2); flex-wrap: wrap; }
+
+.am-locmgr { display: grid; gap: var(--space-2); }
+.am-locrow { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; }
+.am-locrow__name {
+  appearance: none; border: none; background: none; font-family: inherit; font-weight: 600; font-size: var(--text-base, 16px);
+  color: var(--color-text); cursor: pointer; padding: var(--space-2) var(--space-3); border-radius: var(--am-radius-sm);
+}
+.am-locrow__name.is-active { background: var(--color-surface-2); color: var(--color-accent); }
+.am-locrow__actions { display: inline-flex; gap: var(--space-2); flex-wrap: wrap; }
+.am-locrow__rename, .am-inlineform { display: flex; align-items: flex-end; gap: var(--space-2); flex-wrap: wrap; width: 100%; }
+.am-locmgr__add { display: flex; align-items: flex-end; gap: var(--space-2); flex-wrap: wrap; padding-top: var(--space-2); border-top: 1px dashed var(--color-border); }
+
+.am-manage-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--am-radius-sm); }
+.am-manage-row:hover { background: var(--color-surface-2); }
+.am-manage-row__main { display: grid; gap: 2px; min-width: 0; }
+.am-manage-row__actions { display: inline-flex; gap: var(--space-2); flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
+.am-dangerzone { display: flex; justify-content: flex-end; padding-top: var(--space-2); }
+
+/* ============================================================ business */
+
+/* ---------- number field ---------- */
+.am-numfield {
+  display: inline-flex; align-items: center; border: 1px solid var(--color-border);
+  border-radius: var(--am-radius-sm); background: var(--color-surface); overflow: hidden; min-width: 92px;
+}
+.am-numfield:focus-within { box-shadow: 0 0 0 2px var(--color-accent); }
+.am-numfield__prefix { padding: 0 0 0 var(--space-2); color: var(--color-text-muted); font-size: var(--text-sm); }
+.am-numfield__input {
+  width: 100%; min-width: 0; border: none; background: transparent; font-family: inherit; font-weight: 600;
+  color: var(--color-text); padding: var(--space-2); text-align: right; min-height: 44px; font-size: 16px;
+}
+.am-numfield__input:focus { outline: none; }
+
+/* ---------- week nav ---------- */
+.am-weeknav { display: grid; gap: var(--space-2); }
+.am-weeknav__bar { display: flex; align-items: center; gap: var(--space-2); }
+.am-weeknav__bar .cm-btn { min-height: 44px; min-width: 44px; font-size: var(--text-lg, 18px); }
+.am-weeknav__label { flex: 1; text-align: center; font-weight: 700; font-size: var(--text-base, 16px); color: var(--color-text); }
+.am-weeknav__jump { display: flex; align-items: center; gap: var(--space-2); }
+.am-weeknav__jumplabel { font-size: var(--text-xs, 12px); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-text-muted); white-space: nowrap; }
+.am-weeknav__date {
+  flex: 1; max-width: 220px; min-height: 44px; padding: 0 var(--space-2);
+  border: 1px solid var(--color-border); border-radius: var(--am-radius-sm);
+  background: var(--color-surface); color: var(--color-text); font-family: inherit; font-size: 16px;
+}
+
+/* ---------- daily sales grid ---------- */
+.am-daygrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--space-2); }
+.am-daycell {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border); border-radius: var(--am-radius-sm); background: var(--color-surface);
+}
+.am-daycell--empty { opacity: 0.5; }
+.am-daycell__label { display: flex; align-items: baseline; gap: var(--space-2); flex: 1 1 auto; min-width: 0; white-space: nowrap; }
+.am-daycell__day { font-weight: 700; font-size: var(--text-sm); }
+.am-daycell__date { font-size: var(--text-xs, 12px); color: var(--color-text-muted); }
+.am-daycell__na { color: var(--color-text-muted); }
+.am-daycell .am-numfield { flex: 0 0 auto; width: 120px; min-width: 0; }
+
+.am-weektotal { display: flex; align-items: baseline; justify-content: space-between; padding: var(--space-2) var(--space-3); background: var(--color-surface-2); border-radius: var(--am-radius-sm); }
+.am-weektotal__val { font-weight: 800; font-size: var(--text-lg, 18px); color: var(--color-accent); }
+
+/* ---------- panels ---------- */
+.am-panel { border: 1px solid var(--color-border); border-radius: var(--am-radius); background: var(--color-surface); padding: var(--space-4); display: grid; gap: var(--space-3); }
+.am-panel__title { margin: 0; color: var(--color-text-muted); }
+.am-panel__catbar { display: flex; align-items: center; justify-content: space-between; }
+.am-panel__subtotal { font-weight: 800; color: var(--color-accent); }
+.am-vendorlist { display: grid; gap: 2px; }
+.am-vendorrow { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) 0; }
+.am-vendorrow + .am-vendorrow { border-top: 1px solid var(--color-border); }
+.am-vendorrow__name { flex: 1 1 auto; min-width: 0; }
+
+/* ---------- tables ---------- */
+.am-tablewrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.am-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); min-width: 340px; }
+.am-table th, .am-table td { padding: var(--space-2) var(--space-3); text-align: left; border-bottom: 1px solid var(--color-border); white-space: nowrap; }
+.am-table thead th { color: var(--color-text-muted); font-weight: 700; font-size: var(--text-xs, 12px); text-transform: uppercase; letter-spacing: 0.04em; }
+.am-table tfoot th, .am-table tfoot td { border-top: 2px solid var(--color-border); border-bottom: none; font-weight: 700; }
+.am-num { text-align: right; font-variant-numeric: tabular-nums; }
+.am-strong { font-weight: 800; }
+.am-up { color: #0a7d34; }
+.am-down { color: var(--color-accent); }
+[data-theme="dark"] .am-up { color: #4ade80; }
+.am-table--tight th, .am-table--tight td { padding: var(--space-1, 4px) var(--space-2); }
+
+/* ---------- vendor / employee managers ---------- */
+.am-vendormgr, .am-empmgr { display: grid; gap: var(--space-2); }
+.am-vendormgr__row, .am-empmgr__row { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; padding: var(--space-1, 4px) 0; border-bottom: 1px solid var(--color-border); }
+.am-vendormgr__row.is-off, .am-empmgr__row.is-off { opacity: 0.55; }
+.am-vendormgr__name, .am-empmgr__name { flex: 1; min-width: 120px; font-weight: 600; }
+.am-empmgr__role { color: var(--color-text-muted); }
+.am-empmgr__wage { color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.am-vendormgr__add, .am-empmgr__add { border-bottom: none; padding-top: var(--space-2); }
+
+/* ---------- scheduling (mobile-first employee accordion) ---------- */
+.am-daychips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.am-daychip { display: inline-flex; align-items: baseline; gap: 5px; padding: var(--space-1, 4px) var(--space-3); border-radius: 999px; background: var(--color-surface-2); font-size: var(--text-xs, 12px); color: var(--color-text-muted); }
+.am-daychip strong { color: var(--color-accent); font-variant-numeric: tabular-nums; }
+
+.am-schedcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--space-3); align-items: start; }
+.am-empcard { border: 1px solid var(--color-border); border-radius: var(--am-radius); background: var(--color-surface); overflow: hidden; }
+.am-empcard--open { grid-column: 1 / -1; border-color: var(--color-accent); }
+.am-empcard__head {
+  width: 100%; appearance: none; border: none; background: var(--color-surface); color: var(--color-text);
+  font-family: inherit; cursor: pointer; text-align: left; min-height: 60px;
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+.am-empcard__head:hover { background: var(--color-surface-2); }
+.am-empcard__id { display: grid; gap: 2px; min-width: 0; }
+.am-empcard__name { font-weight: 700; font-size: var(--text-base, 16px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.am-empcard__role { font-size: var(--text-xs, 12px); color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.am-empcard__stats { display: inline-flex; align-items: center; gap: var(--space-3); flex-shrink: 0; }
+.am-empcard__hrs { font-weight: 800; font-variant-numeric: tabular-nums; }
+.am-empcard__pay { color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.am-empcard__chev { color: var(--color-text-muted); font-size: var(--text-xs, 12px); }
+.am-empcard__days { display: grid; gap: 2px; padding: var(--space-2) var(--space-3) var(--space-3); border-top: 1px solid var(--color-border); }
+.am-dayrow { display: grid; grid-template-columns: 42px 1fr auto; align-items: center; gap: var(--space-2); padding: var(--space-1, 4px) 0; }
+.am-dayrow__day { font-weight: 700; font-size: var(--text-sm); }
+.am-dayrow.is-off .am-dayrow__day { color: var(--color-text-muted); font-weight: 600; }
+.am-dayrow__times { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.am-time2 {
+  flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 var(--space-2);
+  border: 1px solid var(--color-border); border-radius: var(--am-radius-sm);
+  background: var(--color-surface); color: var(--color-text); font-family: inherit;
+  font-size: 16px; /* >=16px stops iOS zoom-on-focus */
+}
+.am-time2:focus { outline: none; border-color: var(--color-accent); box-shadow: 0 0 0 2px var(--color-accent); }
+.am-dayrow.is-off .am-time2 { color: var(--color-text-muted); }
+.am-dayrow__sep { color: var(--color-text-muted); }
+.am-dayrow__hrs { min-width: 46px; text-align: right; font-size: var(--text-sm); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+/* On a wide expanded (full-width) card, don't let the two time fields sprawl. */
+.am-empcard--open .am-dayrow__times { max-width: 420px; }
+
+/* ---------- KPI cards ---------- */
+.am-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-3); }
+.am-kpis--2 { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.am-kpi { border: 1px solid var(--color-border); border-radius: var(--am-radius); background: var(--color-surface); padding: var(--space-3) var(--space-4); display: grid; gap: var(--space-1, 4px); }
+.am-kpi--rev { border-color: var(--color-accent); }
+.am-kpi__label { font-size: var(--text-xs, 12px); color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.03em; font-weight: 700; }
+.am-kpi__val { font-size: var(--text-xl, 22px); font-weight: 800; color: var(--color-text); font-variant-numeric: tabular-nums; }
+
+.am-monthbar { max-width: 260px; }
+
+/* ---------- report / schedule download toolbars ---------- */
+.am-dashtools { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
+.am-dashtools .am-monthbar { flex: 1 1 200px; }
+.am-schedtools { display: flex; align-items: flex-end; gap: var(--space-2); flex-wrap: wrap; }
+.am-schedtools .cm-field { flex: 1 1 170px; min-width: 160px; max-width: 260px; }
+.am-dashtools .cm-btn, .am-schedtools .cm-btn { min-height: 44px; }
+.am-exprows { display: grid; gap: var(--space-1, 4px); }
+.am-exprow { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--color-border); }
+.am-exprow--total { border-bottom: none; border-top: 2px solid var(--color-border); padding-top: var(--space-3); font-weight: 700; }
+
+/* ---------- charts ---------- */
+.am-chart { width: 100%; height: auto; display: block; }
+.am-chart__bar { fill: var(--color-accent); }
+.am-chart__vlabel { fill: var(--color-text-muted); font-size: 10px; }
+.am-chart__xlabel { fill: var(--color-text-muted); font-size: 11px; }
+.am-chart__line { stroke: var(--color-accent); stroke-width: 2; }
+.am-chart__dot { fill: var(--color-accent); }
+
+/* ---------- accessibility: visible keyboard focus on custom controls ---------- */
+.am-nav__btn:focus-visible,
+.am-group__head:focus-visible,
+.am-empcard__head:focus-visible,
+.am-collapse__toggle:focus-visible,
+.am-locrow__name:focus-visible,
+.am-btn:focus-visible,
+.am-count__btn:focus-visible,
+.am-weeknav__date:focus-visible,
+.am-shop:focus-within {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* ---------- smooth hover feedback (opt-out for reduced motion) ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .am-nav__btn, .am-group__head, .am-empcard__head, .am-collapse__toggle,
+  .am-btn, .am-count__btn, .am-item, .am-shop, .am-locrow__name {
+    transition: background-color 160ms ease, color 160ms ease;
+  }
+}
