@@ -42,11 +42,13 @@
 /* ---------- module shell ---------- */
 .am-module {
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* single column pinned to the viewport — children can't blow out width */
   gap: var(--space-5);
   padding: var(--space-5) var(--space-4) var(--space-8);
   max-width: 1100px;
   width: 100%;
   margin: 0 auto;
+  overflow-x: clip; /* belt-and-suspenders: the page body never scrolls sideways */
 }
 .am-module__bar {
   display: flex;
@@ -59,7 +61,7 @@
 .am-search .cm-input,
 .am-search input { width: 100%; }
 .am-search .cm-field__label:empty { display: none; }
-.am-stack { display: grid; gap: var(--space-4); }
+.am-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
 .am-empty { color: var(--color-text-muted); padding: var(--space-3); }
 
 /* ---------- saving pill ---------- */
@@ -207,7 +209,7 @@
 }
 
 /* ---------- daily sales grid ---------- */
-.am-daygrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--space-2); }
+.am-daygrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: var(--space-2); }
 .am-daycell {
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
   padding: var(--space-2) var(--space-3);
@@ -260,7 +262,7 @@
 .am-daychip { display: inline-flex; align-items: baseline; gap: 5px; padding: var(--space-1, 4px) var(--space-3); border-radius: 999px; background: var(--color-surface-2); font-size: var(--text-xs, 12px); color: var(--color-text-muted); }
 .am-daychip strong { color: var(--color-accent); font-variant-numeric: tabular-nums; }
 
-.am-schedcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--space-3); align-items: start; }
+.am-schedcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: var(--space-3); align-items: start; }
 .am-empcard { border: 1px solid var(--color-border); border-radius: var(--am-radius); background: var(--color-surface); overflow: hidden; }
 .am-empcard--open { grid-column: 1 / -1; border-color: var(--color-accent); }
 .am-empcard__head {
@@ -296,12 +298,19 @@
 .am-empcard--open .am-dayrow__times { max-width: 420px; }
 
 /* ---------- KPI cards ---------- */
-.am-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-3); }
-.am-kpis--2 { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
-.am-kpi { border: 1px solid var(--color-border); border-radius: var(--am-radius); background: var(--color-surface); padding: var(--space-3) var(--space-4); display: grid; gap: var(--space-1, 4px); }
+/* Mobile: a clean 2×2 grid whose tracks CAN shrink (minmax 0) so long money
+   values never force the row wider than the screen. ≥560px: flow naturally. */
+.am-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.am-kpis--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 560px) {
+  .am-kpis { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .am-kpis--2 { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+}
+.am-kpi { border: 1px solid var(--color-border); border-radius: var(--am-radius); background: var(--color-surface); padding: var(--space-3) var(--space-4); display: grid; gap: var(--space-1, 4px); min-width: 0; }
 .am-kpi--rev { border-color: var(--color-accent); }
 .am-kpi__label { font-size: var(--text-xs, 12px); color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.03em; font-weight: 700; }
-.am-kpi__val { font-size: var(--text-xl, 22px); font-weight: 800; color: var(--color-text); font-variant-numeric: tabular-nums; }
+/* Scales down on narrow screens so a big value fits its card, full size on desktop. */
+.am-kpi__val { font-size: clamp(14px, 4.5vw, var(--text-xl, 22px)); font-weight: 800; color: var(--color-text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 
 .am-monthbar { max-width: 260px; }
 
@@ -314,6 +323,18 @@
 .am-exprows { display: grid; gap: var(--space-1, 4px); }
 .am-exprow { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--color-border); }
 .am-exprow--total { border-bottom: none; border-top: 2px solid var(--color-border); padding-top: var(--space-3); font-weight: 700; }
+.am-exprow > :first-child { min-width: 0; overflow-wrap: anywhere; }
+/* Cap the fluid money fields so their ~180px intrinsic width can't push a row
+   past the viewport (matches the daily-sales cell). */
+.am-exprow .am-numfield, .am-vendorrow .am-numfield { flex: 0 0 120px; min-width: 0; }
+
+/* Small screens: stack the download controls full-width instead of cramming
+   a select + button onto one line. */
+@media (max-width: 520px) {
+  .am-dashtools, .am-schedtools { flex-direction: column; align-items: stretch; }
+  .am-dashtools .am-monthbar, .am-schedtools .cm-field { max-width: none; }
+  .am-dashtools .cm-btn, .am-schedtools .cm-btn { width: 100%; }
+}
 
 /* ---------- charts ---------- */
 .am-chart { width: 100%; height: auto; display: block; }
