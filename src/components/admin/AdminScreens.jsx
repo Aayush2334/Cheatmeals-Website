@@ -291,7 +291,9 @@ async function resizeToWebP(file, max = 1200) {
   canvas.height = h;
   canvas.getContext('2d').drawImage(bmp, 0, 0, w, h);
   bmp.close();
-  const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', 0.85));
+  /* q0.75 keeps menu photos visually clean while cutting the uploaded (and thus
+     Vercel-fetched + Storage-stored) bytes vs the old 0.85. Max width stays 1200. */
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', 0.75));
   if (!blob) throw new Error('Could not encode the photo');
   return blob;
 }
