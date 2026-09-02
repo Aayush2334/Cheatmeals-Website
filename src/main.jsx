@@ -58,8 +58,27 @@ async function loadRouteComponent(key) {
    every screen already holds, then bump the live-data store to re-render. On
    any failure (env missing, offline, timeout) the seed simply stays. */
 async function upgradeToLive() {
+  const { loadAll } = await import('./lib/data.js');
+  const { readCache, writeCache } = await import('./lib/cache.js');
+  const SNAPSHOT_KEY = 'cm-site';
+  const SNAPSHOT_TTL = 6 * 60 * 60 * 1000; // 6h
+
+  /* Instant paint + resilience: merge the last saved live snapshot now, so a
+     repeat visitor sees real content immediately — and even when Supabase is
+     unreachable (e.g. an egress-quota lockout) the site shows the last good
+     menu instead of falling back to the older bundled seed. */
   try {
-    const { loadAll } = await import('./lib/data.js');
+    const snap = readCache(SNAPSHOT_KEY);
+    if (snap && snap.data) {
+      Object.assign(window.CM_DATA, snap.data);
+      bumpDataVersion();
+    }
+  } catch (e) { /* best-effort */ }
+
+  /* Always revalidate against the CDN-cached /api/bootstrap so edits still
+     surface (bounded by that endpoint's ~3-min edge TTL); refresh the snapshot
+     on success. On failure we keep whatever's already shown (snapshot or seed). */
+  try {
     const timeout = new Promise((_, reject) =>
       setTimeout(() => reject(new Error('Supabase request timed out')), 2500)
     );
@@ -67,9 +86,10 @@ async function upgradeToLive() {
     if (live && typeof live === 'object') {
       Object.assign(window.CM_DATA, live); // mutate in place — screens hold this ref
       bumpDataVersion();
+      writeCache(SNAPSHOT_KEY, live, SNAPSHOT_TTL);
     }
   } catch (e) {
-    console.warn('[data] live read failed — keeping bundled seed.', e);
+    console.warn('[data] live read failed — keeping cached snapshot / seed.', e);
   }
 }
 

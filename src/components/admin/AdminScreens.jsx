@@ -2,6 +2,7 @@ import React from 'react';
 import { Screen } from '../shared/Screen.jsx';
 import { Logo } from '../shared/Logo.jsx';
 import { ensureIndicFonts } from '../../lib/indicFonts.js';
+import { invalidate } from '../../lib/cache.js';
 import { AdminShell, sectionForPath, pathForSection } from './AdminShell.jsx';
 import { InventoryModule } from './inventory/InventoryModule.jsx';
 import { BusinessModule } from './business/BusinessModule.jsx';
@@ -200,6 +201,7 @@ async function dbInsertJoke(values) {
   const { data, error } = await sb.from('jokes').insert(values).select();
   if (error) throw error;
   if (!data || !data.length) throw new Error('No joke added — are you signed in?');
+  invalidate('cm-jokes'); // the owner's next /jokes view refetches instead of serving the 24h cache
   return data[0];
 }
 
@@ -208,6 +210,7 @@ async function dbUpdateJoke(id, patch) {
   const { data, error } = await sb.from('jokes').update(patch).eq('id', id).select();
   if (error) throw error;
   if (!data || !data.length) throw new Error('No joke saved — are you signed in?');
+  invalidate('cm-jokes');
   return data[0];
 }
 
@@ -216,6 +219,7 @@ async function dbDeleteJoke(id) {
   const { data, error } = await sb.from('jokes').delete().eq('id', id).select();
   if (error) throw error;
   if (!data || !data.length) throw new Error('No joke deleted — are you signed in?');
+  invalidate('cm-jokes');
 }
 
 async function dbUpdateCategoryNote(id, note) {

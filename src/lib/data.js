@@ -12,6 +12,7 @@
    bundled public/scripts/data.js data. */
 
 import { menuImage } from './img.js';
+import { swr } from './cache.js';
 
 const bundled = window.CM_DATA || {};
 
@@ -234,7 +235,10 @@ export function primeLeaderboard(top5) {
    returned (the page renders en + hi); the brand fonts handle Latin and a
    route-scoped Noto face handles Devanagari (see tokens/fonts-indic.css). */
 export function loadJokes() {
-  return (jokesCache ??= (async () => {
+  /* The one public read not already CDN-cached behind /api, so give it a real
+     localStorage SWR cache (24h). invalidate('cm-jokes') on an admin jokes save
+     surfaces edits in the owner's browser before the TTL. */
+  return (jokesCache ??= swr('cm-jokes', 24 * 60 * 60 * 1000, async () => {
     const { supabase } = await import('./supabase.js');
     const { data, error } = await supabase
       .from('jokes')
@@ -243,7 +247,7 @@ export function loadJokes() {
       .order('sort_order');
     if (error) throw error;
     return data.map((r) => ({ lang: r.lang, text: r.text, category: r.category || undefined }));
-  })().catch((e) => {
+  }).catch((e) => {
     jokesCache = null;
     throw e;
   }));
