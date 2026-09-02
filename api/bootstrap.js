@@ -54,8 +54,12 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_ANON_KEY;
+  /* Fall back to the VITE_-prefixed vars: those are always set in Vercel (the
+     client build needs them), whereas the un-prefixed pair is easy to forget —
+     and if it's missing this function silently 502s, sending every visitor to a
+     direct (uncached) Supabase read. The fallback keeps the CDN cache working. */
+  const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+  const key = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
   if (!url || !key) {
     return res.status(500).json({ error: 'Server is not configured' });
   }

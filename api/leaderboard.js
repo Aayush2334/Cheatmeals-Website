@@ -36,8 +36,8 @@ export default async function handler(req, res) {
   /* GET — return the cached top-5 so the game board read is served from the
      CDN instead of every player hitting Supabase directly. */
   if (req.method === 'GET') {
-    const url = process.env.SUPABASE_URL;
-    const key = process.env.SUPABASE_ANON_KEY;
+    const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+    const key = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
     if (!url || !key) return res.status(500).json({ error: 'Server is not configured' });
     const auth = { apikey: key, authorization: `Bearer ${key}` };
     try {
@@ -83,8 +83,8 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'score must be an integer between 0 and 9999' });
   }
 
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_ANON_KEY;
+  const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+  const key = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
   if (!url || !key) {
     return res.status(500).json({ error: 'Server is not configured' });
   }
