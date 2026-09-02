@@ -11,6 +11,8 @@
    resets so a later call could retry; main.jsx falls back to the
    bundled public/scripts/data.js data. */
 
+import { menuImage } from './img.js';
+
 const bundled = window.CM_DATA || {};
 
 let menuCache = null;
@@ -25,7 +27,9 @@ function mapItem(row) {
     /* numeric comes back as a string from PostgREST; null price renders "N/A" */
     price: row.price === null ? 'N/A' : Number(row.price),
     badges: row.badges || [],
-    image: row.photo_url || undefined,
+    /* Route Storage photos through Vercel's image CDN in prod (see img.js) so
+       menu views don't stream bytes straight out of Supabase Storage. */
+    image: menuImage(row.photo_url) || undefined,
   };
 }
 
