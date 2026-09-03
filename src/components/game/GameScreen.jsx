@@ -10,6 +10,9 @@ import { loadLeaderboard, primeLeaderboard, invalidateLeaderboard } from '../../
 
 const DS = window.CheatMealsDesignSystem_e4e564;
 
+/* Window for the mobile double-tap-to-start gesture (ms between the two taps). */
+const DBL_TAP_MS = 550;
+
 const STK_SEQ = ['aloo', 'paneer', 'cheese', 'chutney', 'jalapeno'];
 const STK = { layerH: 22, baseW: 190, perfect: 5, baseB: 36, base: 10 };
 
@@ -156,7 +159,7 @@ function StackerBoard({ board }) {
   );
 }
 
-function PattyStacker({ W = 360, H = 560, immersive = false, onStart, onExit }) {
+function PattyStacker({ W = 360, H = 560, immersive = false, mobile = false, onStart, onExit }) {
   const { Icon, Pennant } = DS;
   const [mode, setMode] = React.useState(() => {
     try { return localStorage.getItem('cm-stacker-howto') ? 'idle' : 'howto'; } catch (e) { return 'howto'; }
@@ -182,12 +185,25 @@ function PattyStacker({ W = 360, H = 560, immersive = false, onStart, onExit }) 
   const idRef = React.useRef(1);
   const droppingRef = React.useRef(false);
   const savingRef = React.useRef(false);
+  /* Double-tap-to-start (mobile contained view only): the stage fills most of
+     the screen with the board below it, so a single tap-to-start would fire the
+     moment a finger lands to scroll down to the leaderboard. Requiring a genuine
+     double tap to START lets a scroll swipe pass through untouched; dropping a
+     patty during play stays a single tap. `startTapRef` holds the last start-tap
+     time; `dblHint` briefly nudges "tap again". */
+  const startTapRef = React.useRef(0);
+  const hintTimer = React.useRef(null);
+  const [dblHint, setDblHint] = React.useState(false);
   /* closeImmersive remounts this component (key={gameKey}); guard async setState
      so an in-flight score submit that resolves after unmount is a no-op. */
   const aliveRef = React.useRef(true);
   const timers = React.useRef([]);
   const later = (fn, ms) => { timers.current.push(setTimeout(fn, ms)); };
-  React.useEffect(() => () => { aliveRef.current = false; timers.current.forEach(clearTimeout); }, []);
+  React.useEffect(() => () => {
+    aliveRef.current = false;
+    timers.current.forEach(clearTimeout);
+    if (hintTimer.current) clearTimeout(hintTimer.current);
+  }, []);
 
   const sound = React.useMemo(() => createGameSound(), []);
   React.useEffect(() => { sound.setMuted(muted); }, [muted, sound]);
@@ -329,15 +345,38 @@ function PattyStacker({ W = 360, H = 560, immersive = false, onStart, onExit }) 
     }, dur);
   };
 
-  const onStage = () => {
-    sound.resume();
+  /* Commit the start: on the how-to veil, also remember it's been seen so the
+     next visit shows the lighter idle veil instead. */
+  const commitStart = () => {
     if (mode === 'howto') {
       try { localStorage.setItem('cm-stacker-howto', '1'); } catch (e) {}
-      start();
-      return;
     }
-    if (mode === 'idle') { start(); return; }
-    if (mode === 'play') drop();
+    if (hintTimer.current) clearTimeout(hintTimer.current);
+    startTapRef.current = 0;
+    setDblHint(false);
+    start();
+  };
+
+  /* `viaKeyboard` starts on a single Enter/Space press (no scroll gesture to
+     guard against). A pointer start on mobile's contained view needs a double
+     tap; desktop and immersive (already full-screen, body scroll locked) start
+     on the first tap. */
+  const onStage = (viaKeyboard = false) => {
+    sound.resume();
+    if (mode === 'play') { drop(); return; }
+    if (mode !== 'howto' && mode !== 'idle') return;
+
+    if (viaKeyboard || !mobile || immersive) { commitStart(); return; }
+
+    /* mobile contained view — require a genuine double tap. The "tap again" hint
+       stays up exactly as long as a second tap still counts, so it never invites
+       a tap that would silently re-arm instead of starting. */
+    const now = Date.now();
+    if (now - startTapRef.current < DBL_TAP_MS) { commitStart(); return; }
+    startTapRef.current = now;
+    setDblHint(true);
+    if (hintTimer.current) clearTimeout(hintTimer.current);
+    hintTimer.current = setTimeout(() => setDblHint(false), DBL_TAP_MS);
   };
 
   const saveScore = (ini) => {
@@ -373,10 +412,11 @@ function PattyStacker({ W = 360, H = 560, immersive = false, onStart, onExit }) 
   const headroom = Math.max(60, H - 230);
   const off = Math.max(0, STK.baseB + stack.length * STK.layerH - headroom);
 
+  const startHint = mobile ? 'double-tap to start' : 'press Enter or Space to start';
   const stageLabel =
-    mode === 'howto' ? 'Patty Stacker — press Enter or Space to start'
-    : mode === 'idle' ? 'Press Enter or Space to start stacking'
-    : mode === 'play' ? 'Press Enter or Space to drop the patty'
+    mode === 'howto' ? 'Patty Stacker — ' + startHint
+    : mode === 'idle' ? startHint.charAt(0).toUpperCase() + startHint.slice(1) + ' stacking'
+    : mode === 'play' ? (mobile ? 'Tap to drop the patty' : 'Press Enter or Space to drop the patty')
     : 'Patty Stacker';
 
   return (
@@ -384,13 +424,13 @@ function PattyStacker({ W = 360, H = 560, immersive = false, onStart, onExit }) 
       <div
         className="stk-stage"
         style={{ width: W, height: H }}
-        onPointerDown={onStage}
+        onPointerDown={() => onStage(false)}
         role="button"
         tabIndex={0}
         aria-label={stageLabel}
         onKeyDown={(e) => {
           if (e.target !== e.currentTarget) return; /* let the sound button / initials input handle their own keys */
-          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onStage(); }
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onStage(true); }
         }}
       >
         {/* faint themed backdrop, behind every gameplay layer; pointer-events
@@ -496,12 +536,18 @@ function PattyStacker({ W = 360, H = 560, immersive = false, onStart, onExit }) 
 
         {banner ? <div className="stk-banner"><Pennant>Chef's Pick Streak</Pennant></div> : null}
         {mode === 'idle' ? (
-          <div className="stk-veil"><span className="stk-tap cm-display">TAP TO STACK</span></div>
+          <div className="stk-veil">
+            <span className="stk-tap cm-display">
+              {dblHint ? 'TAP AGAIN' : (mobile ? 'DOUBLE-TAP TO STACK' : 'TAP TO STACK')}
+            </span>
+          </div>
         ) : null}
         {mode === 'howto' ? (
           <div className="stk-veil stk-howto">
             <SketchArrow />
-            <span className="cm-aside">Tap to drop. Don't get greedy.</span>
+            <span className="cm-aside">
+              {dblHint ? 'Tap again to start' : (mobile ? 'Double-tap to start, then tap to drop.' : 'Tap to drop. Don\'t get greedy.')}
+            </span>
           </div>
         ) : null}
         {mode === 'entry' ? <GameOverCard score={score} entry onSave={saveScore} /> : null}
@@ -613,7 +659,7 @@ export function GameScreen({ mobile }) {
             <p className="stk-sub">Stack 'em while we smash 'em. Your order's coming.</p>
           </header>
         )}
-        <PattyStacker key={gameKey} W={W} H={H} immersive={immersive} onStart={() => { if (mobile) setImmersive(true); }} onExit={closeImmersive} />
+        <PattyStacker key={gameKey} W={W} H={H} immersive={immersive} mobile={mobile} onStart={() => { if (mobile) setImmersive(true); }} onExit={closeImmersive} />
       </main>
       {!immersive ? <SiteFooter /> : null}
       {mobile && !immersive ? <CallBar /> : null}
